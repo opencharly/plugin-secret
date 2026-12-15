@@ -25,7 +25,7 @@ type CredentialStore interface {
 var (
 	defaultStoreOnce     sync.Once
 	defaultStoreVal      CredentialStore
-	defaultStoreProbeErr error // non-nil when the configured (keyring) backend failed and we fell back
+	defaultStoreProbeErr error // non-nil when the keyring backend failed to probe
 	storeInfoOnce        sync.Once
 )
 
@@ -45,21 +45,17 @@ func DefaultCredentialStore() CredentialStore {
 		backend := resolveSecretBackend()
 		switch backend {
 		case "keyring":
+			// An explicit backend is a requirement, not a preference. Reuse
+			// the selected store's operation errors rather than writing to config.
 			store := &KeyringStore{}
+			defaultStoreVal = store
 			if err := store.Probe(); err != nil {
 				if GetKeyringState() == KeyringLocked {
-					fmt.Fprintf(os.Stderr, "WARNING: System keyring is locked. Credentials are unavailable until unlocked.\n")
-					fmt.Fprintf(os.Stderr, "  Unlock your keyring, or switch backend: charly settings set secret_backend config\n")
-					defaultStoreVal = store
+					fmt.Fprintln(os.Stderr, "WARNING: System keyring is locked. Credentials are unavailable until unlocked.")
 				} else {
-					fmt.Fprintf(os.Stderr, "ERROR: secret_backend is 'keyring' but system keyring is not available: %v\n", err)
-					fmt.Fprintf(os.Stderr, "Falling back to config file. Fix the keyring or run: charly settings set secret_backend config\n")
-					defaultStoreVal = &ConfigFileStore{}
 					defaultStoreProbeErr = err
 				}
-				return
 			}
-			defaultStoreVal = store
 		case "config":
 			defaultStoreVal = &ConfigFileStore{}
 		default: // "auto" or ""
@@ -89,6 +85,9 @@ func PrintStoreInfo() {
 		case "keyring (locked)":
 			// Warning already printed by DefaultCredentialStore()
 		case "keyring":
+			if defaultStoreProbeErr != nil {
+				return // The operation reports the backend error.
+			}
 			fmt.Fprintf(os.Stderr, "Using system keyring for credential storage.\n")
 			fmt.Fprintf(os.Stderr, "To force a specific backend: charly settings set secret_backend keyring|config\n")
 		case "config":
@@ -133,7 +132,7 @@ func resolveStoreChain(service, key string) (value, source string) {
 			return v, "config"
 		}
 	}
-	if defaultStoreProbeErr != nil && storeName == "config" {
+	if defaultStoreProbeErr != nil {
 		return "", "unavailable"
 	}
 	return "", "default"
