@@ -115,7 +115,7 @@ charly secrets get charly/vnc my-image              # Print value
 charly secrets set charly/vnc my-image              # Prompt for value securely
 charly secrets set charly/vnc my-image mypassword   # Set value inline
 charly secrets set charly/vnc my-image --generate   # Generate and print random value
-gh auth token | charly secrets set --stdin charly/gh github_token  # Read the value from standard input
+printf %s "$VALUE" | charly secrets set --stdin charly/app key  # Read the value from standard input
 charly secrets delete charly/vnc my-image           # Remove entry
 ```
 
