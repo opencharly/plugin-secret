@@ -40,7 +40,7 @@ func (c *PruneSecretsCmd) Run() error {
 		// The index records KEYRING entries, so there is nothing meaningful to reconcile without
 		// the keyring — and silently emptying the index would be the worst possible reading of
 		// "the keyring is unavailable".
-		return fmt.Errorf("Secret Service unavailable (%w) — the shadow index records keyring entries, so pruning it needs the keyring; leave it alone with `charly settings set secret_backend config` on a host without one", err)
+		return fmt.Errorf("the Secret Service is unavailable (%w) — the shadow index records keyring entries, so pruning it needs the keyring; leave it alone with `charly settings set secret_backend config` on a host without one", err)
 	}
 	stale, err := staleIndexEntries(c2, cfg.KeyringKeys, cfg.KeyringCollectionLabel)
 	c2.close()
