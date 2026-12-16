@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -128,15 +129,23 @@ func (c *SecretsGetCmd) Run() error {
 
 // --- Set ---
 
+// maxStdinSecretBytes bounds the value `--stdin` reads: a credential is one value, not a
+// stream, so an oversized input is refused before anything is stored.
+const maxStdinSecretBytes = 64 * 1024
+
 // SecretsSetCmd sets a credential in the active store.
 type SecretsSetCmd struct {
 	Service  string `arg:"" help:"Service name (e.g., charly/vnc)"`
 	Key      string `arg:"" help:"Entry key (e.g., my-box)"`
-	Value    string `arg:"" optional:"" help:"Value to set (omit to prompt securely)"`
+	Value    string `arg:"" optional:"" help:"Value to set (omit to prompt securely, or to read standard input with --stdin)"`
 	Generate bool   `name:"generate" help:"Generate random value and print to stdout"`
+	Stdin    bool   `name:"stdin" help:"Read the value from standard input (bounded; one trailing line ending is stripped)"`
 }
 
 func (c *SecretsSetCmd) Run() error {
+	if c.Stdin && (c.Value != "" || c.Generate) {
+		return fmt.Errorf("--stdin cannot be combined with VALUE or --generate")
+	}
 	var value string
 	switch {
 	case c.Generate:
@@ -146,6 +155,12 @@ func (c *SecretsSetCmd) Run() error {
 		}
 		value = hex.EncodeToString(b)
 		fmt.Println(value)
+	case c.Stdin:
+		v, err := readStdinSecret(os.Stdin)
+		if err != nil {
+			return err
+		}
+		value = v
 	case c.Value != "":
 		value = c.Value
 	default:
@@ -166,6 +181,24 @@ func (c *SecretsSetCmd) Run() error {
 	}
 	fmt.Fprintf(os.Stderr, "Stored %s/%s in %s\n", c.Service, c.Key, store.Name())
 	return nil
+}
+
+// readStdinSecret reads one credential value from r: at most maxStdinSecretBytes bytes, with one
+// trailing line ending ("\n" or "\r\n") stripped so a piped command and a printf without a newline
+// store the same value. An empty value is refused.
+func readStdinSecret(r io.Reader) (string, error) {
+	b, err := io.ReadAll(io.LimitReader(r, maxStdinSecretBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("reading standard input: %w", err)
+	}
+	if len(b) > maxStdinSecretBytes {
+		return "", fmt.Errorf("standard input exceeds size limit")
+	}
+	value := strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
+	if value == "" {
+		return "", fmt.Errorf("value cannot be empty")
+	}
+	return value, nil
 }
 
 // --- Delete ---
