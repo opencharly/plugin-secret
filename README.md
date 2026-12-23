@@ -26,6 +26,7 @@ notes:
 - Under `need:`, the deployment does not start without the secret.
 - Under `use:`, it starts without it. `src`, optional, is a file on the host that holds the value, in place of the
   secret driver; without the file the secret is left out.
+- An entry has no field for the value itself, and charly refuses a `charly.yml` that writes one.
 - The software gets each secret as an environment variable: `openai-key` is `OPENAI_KEY`.
 
 Run `charly box validate` in the repository's root to check the entry.
