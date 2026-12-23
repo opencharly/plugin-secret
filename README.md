@@ -1,6 +1,38 @@
-# plugin-secrets
+# plugin-secret
 
-Secrets and credentials for OpenCharly — the externalized secrets subsystem.
+The capability type `secret`: a value, such as a token, that a node is given by name.
+
+## What it provides
+
+- `type:secret` — an entry of `need:` or `use:` that names a secret. charly reads its value when it is used, from
+  the secret driver that the machine's own settings select. The value is never written in a repository, an image or
+  charly's state.
+
+## Use it
+
+The type is built into charly, so a repository's `charly.yml` names it directly.
+
+```yaml
+notes:
+  description: Answers questions about your notes.
+  need:
+    secret:
+      openai-key: {}
+  use:
+    secret:
+      search-key: {src: ~/.config/notes/search-key}
+```
+
+- Under `need:`, the deployment does not start without the secret.
+- Under `use:`, it starts without it. `src`, optional, is a file on the host that holds the value, in place of the
+  secret driver; without the file the secret is left out.
+- The software gets each secret as an environment variable: `openai-key` is `OPENAI_KEY`.
+
+Run `charly box validate` in the repository's root to check the entry.
+
+## The command `charly secrets`
+
+The command and the credential store are the plugin in `candy/plugin-secrets/`.
 
 The plugin owns the credential store (Secret Service / config-file backends) and
 the GPG `.secrets` surface. It speaks the Secret Service directly over
@@ -45,7 +77,7 @@ charly secrets gpg edit
   `store.go` / `config_store.go` / `credential_*.go` (the backends),
   `secrets_gpg.go` (the GPG `.secrets` surface), `plugin.go` / `provider.go`,
   `schema/credential.cue`, `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`).
+- `charly.yml`, `plugin.go`, `schema/`, `cmd/serve/` — the type `secret`.
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 
 ## Related
