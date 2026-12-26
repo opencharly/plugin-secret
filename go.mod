@@ -3,8 +3,8 @@ module github.com/opencharly/plugin-secret
 go 1.27.5
 
 require (
-	github.com/opencharly/sdk v0.2026357.242
-	github.com/opencharly/spec v0.2026357.157
+	github.com/opencharly/sdk v0.2026360.249
+	github.com/opencharly/spec v0.2026360.201
 )
 
 require (
