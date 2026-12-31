@@ -10,7 +10,7 @@ import (
 )
 
 // NewServer is the plugin's method-table server. A binding of a secret holds its name and never its value
-// (D-SECVAL-2): the driver of the deployment reads the value from core when it applies the binding.
+// (D-SECRET-1): the driver of the deployment reads the value from core when it applies the binding.
 func NewServer() pb.CharlyServer {
 	return sdk.NewTypeServer("github.com/opencharly/plugin-secret", "secret", sdk.BindName)
 }
